@@ -2,9 +2,9 @@ package com.ts.touchdownstudy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ts.touchdownstudy.data.repository.DecorationRepository
+import com.ts.touchdownstudy.data.repository.StudyRepository
+import com.ts.touchdownstudy.model.SeatUser
 import dagger.hilt.android.lifecycle.HiltViewModel
-import jakarta.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,122 +12,218 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
+import javax.inject.Inject
 
-@Serializable
+data class SeatDisplayItem(
+    val id: Int,
+    val username: String,
+    val status: String,
+    val subject: String?,
+    val note: String?,
+    val startedAt: String?,
+    val minutesTodayFormatted: String
+)
+
 data class TimerUiState(
+    val me: SeatUser? = null,
+    val seats: List<SeatDisplayItem> = emptyList(),
+    val studyingCount: Int = 0,
+    val followingCount: Int = 0,
+    val extraStudying: Int = 0,
+    val isSessionActive: Boolean = false,
+    val activeSessionId: Int? = null,
     val elapsedSeconds: Int = 0,
-    val isRunning: Boolean = false,
-    val coins: Int = 0,
-    val spriteImageUrl: String = ""
+    val subjectInput: String = "",
+    val noteInput: String = "",
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
 )
 
 @HiltViewModel
 class TimerViewModel @Inject constructor(
-    private val decorationRepository: DecorationRepository
+    private val repository: StudyRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TimerUiState())
     val uiState: StateFlow<TimerUiState> = _uiState.asStateFlow()
 
+    private var pollJob: Job? = null
     private var timerJob: Job? = null
 
-    // Tracks if the timer should auto-resume when returning to the app
-    private var wasRunningBeforeBackground = false
-
     init {
-        loadCoins()
-        loadSprite()
+        loadTable()
+        startPolling()
     }
 
-    fun loadCoins() {
+    fun loadTable() {
         viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                val response = decorationRepository.getCoins()
-                _uiState.update { it.copy(coins = response.coins) }
+                val table = repository.getTable()
+                val activeId = repository.activeSessionId
+                val isStudying = table.me.status == "studying" || activeId != null
+                val seatDisplays = table.seats.map { seat ->
+                    SeatDisplayItem(
+                        id = seat.id,
+                        username = seat.username,
+                        status = seat.status,
+                        subject = seat.subject,
+                        note = seat.note,
+                        startedAt = seat.startedAt,
+                        minutesTodayFormatted = repository.formatMinutesToHoursAndMins(seat.minutesToday)
+                    )
+                }
+                _uiState.update {
+                    it.copy(
+                        me = table.me,
+                        seats = seatDisplays,
+                        studyingCount = table.studyingCount,
+                        followingCount = table.followingCount,
+                        extraStudying = table.extraStudying,
+                        isSessionActive = isStudying,
+                        activeSessionId = activeId,
+                        isLoading = false
+                    )
+                }
+                if (isStudying && timerJob == null) {
+                    startTicker()
+                }
             } catch (e: Exception) {
-                // Fallback/ignore if API is not running/mocked
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage ?: "Failed to load table"
+                    )
+                }
             }
         }
     }
 
-    fun loadSprite() {
-        viewModelScope.launch {
-            try {
-                val response = decorationRepository.getSprite()
-                _uiState.update { it.copy(spriteImageUrl = response.imageUrl) }
-            } catch (e: Exception) {
-                // Fallback/ignore if API is not running/mocked
-            }
-        }
-    }
-
-    fun startOrResume() {
-        if (_uiState.value.isRunning) return
-
-        wasRunningBeforeBackground = false
-        _uiState.update { it.copy(isRunning = true) }
-
-        timerJob = viewModelScope.launch {
-            while (_uiState.value.isRunning) {
-                delay(1000L)
-                _uiState.update { current ->
-                    if (current.isRunning) {
-                        current.copy(elapsedSeconds = current.elapsedSeconds + 1)
-                    } else {
-                        current
+    private fun startPolling() {
+        pollJob?.cancel()
+        pollJob = viewModelScope.launch {
+            while (true) {
+                delay(30000L) // Re-fetch about every 30 seconds
+                try {
+                    val table = repository.getTable()
+                    val seatDisplays = table.seats.map { seat ->
+                        SeatDisplayItem(
+                            id = seat.id,
+                            username = seat.username,
+                            status = seat.status,
+                            subject = seat.subject,
+                            note = seat.note,
+                            startedAt = seat.startedAt,
+                            minutesTodayFormatted = repository.formatMinutesToHoursAndMins(seat.minutesToday)
+                        )
                     }
+                    _uiState.update {
+                        it.copy(
+                            me = table.me,
+                            seats = seatDisplays,
+                            studyingCount = table.studyingCount,
+                            followingCount = table.followingCount,
+                            extraStudying = table.extraStudying
+                        )
+                    }
+                } catch (e: Exception) {
+                    // Ignore background poll errors
+                }
+            }
+        }
+    }
+
+    fun onSubjectChanged(subject: String) {
+        if (subject.length <= 30) {
+            _uiState.update { it.copy(subjectInput = subject) }
+        }
+    }
+
+    fun onNoteChanged(note: String) {
+        if (note.length <= 60) {
+            _uiState.update { it.copy(noteInput = note) }
+        }
+    }
+
+    fun startSession() {
+        val subject = uiState.value.subjectInput.takeIf { it.isNotBlank() }
+        val note = uiState.value.noteInput.takeIf { it.isNotBlank() }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                val session = repository.startSession(subject, note)
+                _uiState.update {
+                    it.copy(
+                        isSessionActive = true,
+                        activeSessionId = session.id,
+                        elapsedSeconds = 0,
+                        isLoading = false
+                    )
+                }
+                startTicker()
+                loadTable()
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage ?: "Failed to start session"
+                    )
                 }
             }
         }
     }
 
     fun endSession() {
-        val seconds = _uiState.value.elapsedSeconds
-        stopTicker()
+        val sessionId = uiState.value.activeSessionId ?: run {
+            viewModelScope.launch { loadTable() }
+            return
+        }
 
         viewModelScope.launch {
-            if (seconds > 0) {
-                try {
-                    val response = decorationRepository.submitStudyTime(seconds)
-                    if (response.success) {
-                        _uiState.update {
-                            it.copy(
-                                coins = response.totalCoins,
-                                elapsedSeconds = 0,
-                                isRunning = false
-                            )
-                        }
-                    } else {
-                        _uiState.update { it.copy(elapsedSeconds = 0, isRunning = false) }
-                    }
-                } catch (e: Exception) {
-                    _uiState.update { it.copy(elapsedSeconds = 0, isRunning = false) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                repository.endSession(sessionId)
+                stopTicker()
+                _uiState.update {
+                    it.copy(
+                        isSessionActive = false,
+                        activeSessionId = null,
+                        elapsedSeconds = 0,
+                        subjectInput = "",
+                        noteInput = "",
+                        isLoading = false
+                    )
                 }
-            } else {
-                _uiState.update { it.copy(elapsedSeconds = 0, isRunning = false) }
+                loadTable()
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage ?: "Failed to end session"
+                    )
+                }
             }
-
-            // TODO: Navigation event to the reward/reveal screen implemented later
         }
     }
 
-    fun onAppBackgrounded() {
-        if (_uiState.value.isRunning) {
-            wasRunningBeforeBackground = true
-            stopTicker()
-        }
-    }
-
-    fun onAppForegrounded() {
-        if (wasRunningBeforeBackground) {
-            startOrResume()
+    private fun startTicker() {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (_uiState.value.isSessionActive) {
+                delay(1000L)
+                _uiState.update { it.copy(elapsedSeconds = it.elapsedSeconds + 1) }
+            }
         }
     }
 
     private fun stopTicker() {
         timerJob?.cancel()
         timerJob = null
-        _uiState.update { it.copy(isRunning = false) }
+    }
+
+    override fun onCleared() {
+        pollJob?.cancel()
+        stopTicker()
     }
 }

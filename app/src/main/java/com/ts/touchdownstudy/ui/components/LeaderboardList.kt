@@ -8,13 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ts.touchdownstudy.model.LeaderboardEntry
+import com.ts.touchdownstudy.viewmodel.LeaderboardDisplayItem
 
 @Composable
 fun LeaderboardList(
-    entries: List<LeaderboardEntry>,
+    rankings: List<LeaderboardDisplayItem>,
+    currentUserId: Int,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -22,22 +22,25 @@ fun LeaderboardList(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(entries) { entry ->
-            LeaderboardListItem(
-                entry = entry,
-                modifier = Modifier.fillMaxWidth()
+        items(rankings) { item ->
+            LeaderboardItem(
+                item = item,
+                isMe = item.id == currentUserId
             )
         }
     }
 }
 
 @Composable
-fun LeaderboardListItem(
-    entry: LeaderboardEntry,
-    modifier: Modifier = Modifier
+fun LeaderboardItem(
+    item: LeaderboardDisplayItem,
+    isMe: Boolean
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isMe) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -47,38 +50,35 @@ fun LeaderboardListItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left to right: Rank, Username, Cumulated Time
             Text(
-                text = "#${entry.rank}",
+                text = "#${item.rank}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.width(48.dp)
             )
-            Text(
-                text = entry.username,
-                style = MaterialTheme.typography.bodyLarge,
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp)
-            )
+            ) {
+                Text(
+                    text = item.username + if (isMe) " (You)" else "",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isMe) FontWeight.Bold else FontWeight.Normal
+                )
+                if (item.studying) {
+                    Text(
+                        text = "Studying",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             Text(
-                text = formatStudyTime(entry.studyTimeSeconds),
+                text = item.minutesFormatted,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.End,
-                modifier = Modifier.wrapContentWidth(Alignment.End)
+                fontWeight = FontWeight.SemiBold
             )
         }
-    }
-}
-
-private fun formatStudyTime(seconds: Int): String {
-    val h = seconds / 3600
-    val m = (seconds % 3600) / 60
-    val s = seconds % 60
-    return if (h > 0) {
-        "%d:%02d:%02d".format(h, m, s)
-    } else {
-        "%02d:%02d".format(m, s)
     }
 }

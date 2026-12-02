@@ -1,48 +1,40 @@
 package com.ts.touchdownstudy.data.remote
 
-import com.ts.touchdownstudy.model.CoinResponse
-import com.ts.touchdownstudy.model.Decoration
-import com.ts.touchdownstudy.model.DecorationImageResponse
-import com.ts.touchdownstudy.model.LeaderboardEntry
-import com.ts.touchdownstudy.model.SpriteResponse
-import com.ts.touchdownstudy.model.StudyTimeRequest
-import com.ts.touchdownstudy.model.StudyTimeResponse
-import com.ts.touchdownstudy.model.UpdateUsernameRequest
-import com.ts.touchdownstudy.model.UserStats
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
-import retrofit2.http.Path
+import com.ts.touchdownstudy.model.*
+import retrofit2.http.*
 
 interface TouchdownApiService {
 
-    @GET("api/coins")
-    suspend fun getCoins(): CoinResponse
+    @POST("users/")
+    suspend fun createUser(@Body request: UserCreateRequest): UserResponse
 
-    @GET("api/leaderboard")
-    suspend fun getLeaderboard(): List<LeaderboardEntry>
+    @POST("users/{id}/follow/")
+    suspend fun followUser(
+        @Path("id") id: Int,
+        @Body request: FollowRequest
+    ): FollowResponse
 
-    @POST("api/study/submit")
-    suspend fun submitStudyTime(@Body request: StudyTimeRequest): StudyTimeResponse
+    @HTTP(method = "DELETE", path = "users/{id}/follow/", hasBody = true)
+    suspend fun unfollowUser(
+        @Path("id") id: Int,
+        @Body request: FollowRequest
+    ): FollowResponse
 
-    @GET("api/sprite")
-    suspend fun getSprite(): SpriteResponse
+    @POST("sessions/")
+    suspend fun startSession(@Body request: StartSessionRequest): SessionResponse
 
-    @GET("api/decorations")
-    suspend fun getDecorations(): List<Decoration>
+    @POST("sessions/{id}/end/")
+    suspend fun endSession(@Path("id") sessionId: Int): SessionResponse
 
-    @GET("api/decorations/images")
-    suspend fun getDecorationImages(): List<DecorationImageResponse>
+    @GET("users/{id}/table/")
+    suspend fun getTable(@Path("id") id: Int): TableResponse
 
-    @GET("api/decorations/{id}/image")
-    suspend fun getDecorationImage(@Path("id") id: String): DecorationImageResponse
+    @GET("users/{id}/leaderboard/")
+    suspend fun getLeaderboard(
+        @Path("id") id: Int,
+        @Query("period") period: String = "today"
+    ): LeaderboardResponse
 
-    @POST("api/decorations/buy")
-    suspend fun buyDecoration(): Decoration
-
-    @GET("api/user/stats")
-    suspend fun getUserStats(): UserStats
-
-    @POST("api/user/username")
-    suspend fun updateUsername(@Body request: UpdateUsernameRequest): UserStats
+    @GET("users/{id}/stats/")
+    suspend fun getUserStats(@Path("id") id: Int): UserStatsResponse
 }

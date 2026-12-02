@@ -2,16 +2,13 @@ package com.ts.touchdownstudy.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ts.touchdownstudy.model.LeaderboardEntry
 import com.ts.touchdownstudy.ui.components.LeaderboardList
-import com.ts.touchdownstudy.ui.components.LeaderboardListItem
 import com.ts.touchdownstudy.viewmodel.LeaderboardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,64 +31,76 @@ fun LeaderboardScreen(
             )
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when {
-                uiState.isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
+            // Period Toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { viewModel.setPeriod("today") },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (uiState.period == "today") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
                     )
+                ) {
+                    Text("Today", color = if (uiState.period == "today") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                uiState.errorMessage != null -> {
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = uiState.errorMessage ?: "Unknown error",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Button(onClick = { viewModel.loadLeaderboard() }) {
-                            Text("Retry")
+                Spacer(modifier = Modifier.width(16.dp))
+                Button(
+                    onClick = { viewModel.setPeriod("week") },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (uiState.period == "week") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Text("Week", color = if (uiState.period == "week") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                when {
+                    uiState.isLoading -> {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    }
+                    uiState.errorMessage != null -> {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = uiState.errorMessage ?: "",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Button(onClick = { viewModel.loadLeaderboard() }) {
+                                Text("Retry")
+                            }
                         }
                     }
-                }
-                uiState.entries.isEmpty() -> {
-                    Text(
-                        text = "No leaderboard entries found.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-                else -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        LeaderboardList(
-                            entries = uiState.entries,
-                            modifier = Modifier.weight(1f)
+                    uiState.rankings.isEmpty() -> {
+                        Text(
+                            text = "No rankings found.",
+                            modifier = Modifier.align(Alignment.Center)
                         )
-                        uiState.userStats?.let { stats ->
-                            HorizontalDivider()
-                            LeaderboardListItem(
-                                entry = LeaderboardEntry(
-                                    userId = stats.userId,
-                                    username = stats.username,
-                                    studyTimeSeconds = stats.studyTimeSeconds,
-                                    rank = stats.rank
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp)
-                            )
-                        }
+                    }
+                    else -> {
+                        LeaderboardList(
+                            rankings = uiState.rankings,
+                            currentUserId = uiState.currentUserId,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
             }

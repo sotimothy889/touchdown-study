@@ -2,9 +2,7 @@ package com.ts.touchdownstudy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ts.touchdownstudy.data.repository.DecorationRepository
-import com.ts.touchdownstudy.model.LeaderboardEntry
-import com.ts.touchdownstudy.model.UserStats
+import com.ts.touchdownstudy.data.repository.StudyRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,39 +11,56 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class LeaderboardDisplayItem(
+    val rank: Int,
+    val id: Int,
+    val username: String,
+    val minutesFormatted: String,
+    val studying: Boolean
+)
+
 data class LeaderboardUiState(
-    val entries: List<LeaderboardEntry> = emptyList(),
-    val userStats: UserStats? = null,
+    val period: String = "today", // "today" or "week"
+    val rankings: List<LeaderboardDisplayItem> = emptyList(),
+    val currentUserId: Int = -1,
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
 
 @HiltViewModel
 class LeaderboardViewModel @Inject constructor(
-    private val decorationRepository: DecorationRepository
+    private val repository: StudyRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LeaderboardUiState())
+    private val _uiState = MutableStateFlow(LeaderboardUiState(currentUserId = repository.currentUserId))
     val uiState: StateFlow<LeaderboardUiState> = _uiState.asStateFlow()
 
     init {
-        loadLeaderboard()
+        loadLeaderboard("today")
     }
 
-    fun loadLeaderboard() {
+    fun setPeriod(period: String) {
+        loadLeaderboard(period)
+    }
+
+    fun loadLeaderboard(period: String = uiState.value.period) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, period = period) }
             try {
-                val entries = decorationRepository.getLeaderboard()
-                val stats = try {
-                    decorationRepository.getUserStats()
-                } catch (e: Exception) {
-                    null
+                val response = repository.getLeaderboard(period)
+                val rankings = response.rankings.map { item ->
+                    LeaderboardDisplayItem(
+                        rank = item.rank,
+                        id = item.id,
+                        username = item.username,
+                        minutesFormatted = repository.formatMinutesToHoursAndMins(item.minutes),
+                        studying = item.studying
+                    )
                 }
                 _uiState.update {
                     it.copy(
-                        entries = entries,
-                        userStats = stats,
+                        period = response.period,
+                        rankings = rankings,
                         isLoading = false
                     )
                 }
