@@ -11,11 +11,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class DayStatDisplay(
-    val day: String,
-    val minutesFormatted: String
-)
-
 data class SessionDisplay(
     val id: Int,
     val userId: Int,
@@ -32,7 +27,7 @@ data class YouUiState(
     val todayMinutesFormatted: String = "0m",
     val weekMinutesFormatted: String = "0m",
     val streakDays: Int = 0,
-    val last7Days: List<DayStatDisplay> = emptyList(),
+    val chartModel: StudyRepository.ChartModel = StudyRepository.ChartModel(emptyList(), emptyList()),
     val recentSessions: List<SessionDisplay> = emptyList(),
     val followUsername: String = "",
     val isLoading: Boolean = false,
@@ -57,17 +52,13 @@ class YouViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
             try {
                 val stats = repository.getUserStats()
+                val chartModel = repository.calculateChartData(stats.last7Days)
                 _uiState.update {
                     it.copy(
                         todayMinutesFormatted = repository.formatMinutesToHoursAndMins(stats.todayMinutes),
                         weekMinutesFormatted = repository.formatMinutesToHoursAndMins(stats.weekMinutes),
                         streakDays = stats.streakDays,
-                        last7Days = stats.last7Days.map { d ->
-                            DayStatDisplay(
-                                day = d.day,
-                                minutesFormatted = repository.formatMinutesToHoursAndMins(d.minutes)
-                            )
-                        },
+                        chartModel = chartModel,
                         recentSessions = stats.recentSessions.map { s ->
                             SessionDisplay(
                                 id = s.id,

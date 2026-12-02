@@ -67,7 +67,7 @@ fun YouScreen(
                         )
                     }
                     item {
-                        LastSevenDaysChart(last7Days = uiState.last7Days)
+                        LastSevenDaysChart(chartModel = uiState.chartModel)
                     }
                     item {
                         RecentSessionsList(recentSessions = uiState.recentSessions)

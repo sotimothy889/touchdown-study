@@ -30,6 +30,41 @@ class StudyRepository @Inject constructor(
         }
     }
 
+    data class ChartModel(
+        val yAxisLabels: List<Int>,
+        val bars: List<BarItem>
+    )
+
+    data class BarItem(
+        val day: String,
+        val heightFraction: Float,
+        val minutesFormatted: String
+    )
+
+    fun calculateChartData(last7Days: List<DayStat>): ChartModel {
+        val maxMinutes = last7Days.maxOfOrNull { it.minutes } ?: 0
+        val maxHours = maxOf(1, kotlin.math.ceil(maxMinutes / 60.0).toInt())
+
+        // 2 divisions on vertical axis: maxHours and 0
+        val yAxisLabels = listOf(maxHours, 0)
+
+        val bars = last7Days.map { dayStat ->
+            val fraction = if (maxHours > 0) {
+                (dayStat.minutes.toFloat() / (maxHours * 60f)).coerceIn(0f, 1f)
+            } else 0f
+            BarItem(
+                day = dayStat.day.takeLast(5),
+                heightFraction = fraction,
+                minutesFormatted = formatMinutesToHoursAndMins(dayStat.minutes)
+            )
+        }
+
+        return ChartModel(
+            yAxisLabels = yAxisLabels,
+            bars = bars
+        )
+    }
+
     suspend fun createUser(username: String): UserResponse {
         // FIXME: Skipped API call for testing, returning dummy data
         // val response = apiService.createUser(UserCreateRequest(username))
