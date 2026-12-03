@@ -1,5 +1,6 @@
 package com.ts.touchdownstudy.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ts.touchdownstudy.data.repository.StudyRepository
@@ -81,7 +82,7 @@ class TimerViewModel @Inject constructor(
                         studyingCount = table.studyingCount,
                         followingCount = table.followingCount,
                         extraStudying = table.extraStudying,
-                        isSessionActive = isStudying,
+//                        isSessionActive = isStudying,
                         activeSessionId = activeId,
                         isLoading = false
                     )
@@ -147,6 +148,9 @@ class TimerViewModel @Inject constructor(
     }
 
     fun startSession() {
+
+        Log.d("here", "starting session")
+
         val subject = uiState.value.subjectInput.takeIf { it.isNotBlank() }
         val note = uiState.value.noteInput.takeIf { it.isNotBlank() }
 
@@ -178,15 +182,10 @@ class TimerViewModel @Inject constructor(
     }
 
     fun endSession() {
-        val sessionId = uiState.value.activeSessionId ?: run {
-            viewModelScope.launch { loadTable() }
-            return
-        }
 
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            try {
-                repository.endSession(sessionId)
+        Log.d("here", "going to load table")
+        val sessionId = uiState.value.activeSessionId ?: run {
+            viewModelScope.launch {
                 stopTicker()
                 _uiState.update {
                     it.copy(
@@ -199,7 +198,33 @@ class TimerViewModel @Inject constructor(
                     )
                 }
                 loadTable()
+            }
+            return
+        }
+
+        Log.d("here", "going to call api")
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+
+                Log.d("try", "try")
+                repository.endSession(sessionId)
+                stopTicker()
+                Log.d("here", "here")
+                _uiState.update {
+                    it.copy(
+                        isSessionActive = false,
+                        activeSessionId = null,
+                        elapsedSeconds = 0,
+                        subjectInput = "",
+                        noteInput = "",
+                        isLoading = false
+                    )
+                }
+                loadTable()
             } catch (e: Exception) {
+
+                Log.d("here", "errored")
                 _uiState.update {
                     it.copy(
                         isLoading = false,
