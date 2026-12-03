@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ts.touchdownstudy.viewmodel.SeatDisplayItem
 
@@ -102,4 +103,31 @@ fun SeatRow(seat: SeatDisplayItem) {
             }
         }
     }
+}
+
+@Preview
+@Composable
+fun TableSeatsDisplayPreview() {
+    TableSeatsDisplay(
+        2,
+        listOf(
+            SeatDisplayItem(
+                1,
+                "hi",
+                "studying",
+                minutesTodayFormatted = "5h",
+                subject = "tspmo",
+                note = "fahhhh",
+                startedAt = 0
+            ), SeatDisplayItem(
+                1,
+                "hi",
+                "studying",
+                minutesTodayFormatted = "5h",
+                subject = "",
+                note = "",
+                startedAt = 0
+            )
+        )
+    )
 }

@@ -40,8 +40,8 @@ data class SessionResponse(
     val subject: String? = null,
     val note: String? = null,
     val status: String, // "active" or "ended"
-    @SerialName("started_at") val startedAt: String,
-    @SerialName("ended_at") val endedAt: String? = null,
+    @SerialName("started_at") val startedAt: Long,
+    @SerialName("ended_at") val endedAt: Long? = null,
     val minutes: Int
 )
 
@@ -52,7 +52,7 @@ data class SeatUser(
     val status: String, // "studying", "idle", "not_today"
     val subject: String? = null,
     val note: String? = null,
-    @SerialName("started_at") val startedAt: String? = null,
+    @SerialName("started_at") val startedAt: Long? = null,
     @SerialName("minutes_today") val minutesToday: Int
 )
 
@@ -70,8 +70,7 @@ data class LeaderboardRankingItem(
     val rank: Int,
     val id: Int,
     val username: String,
-    val minutes: Int,
-    val studying: Boolean
+    val minutes: Int
 )
 
 @Serializable

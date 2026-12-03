@@ -20,7 +20,7 @@ data class SeatDisplayItem(
     val status: String,
     val subject: String?,
     val note: String?,
-    val startedAt: String?,
+    val startedAt: Long?,
     val minutesTodayFormatted: String
 )
 
@@ -31,6 +31,7 @@ data class TimerUiState(
     val followingCount: Int = 0,
     val extraStudying: Int = 0,
     val isSessionActive: Boolean = false,
+    val isStarting: Boolean = false, // New boolean field added to uiState as requested
     val activeSessionId: Int? = null,
     val elapsedSeconds: Int = 0,
     val subjectInput: String = "",
@@ -150,7 +151,7 @@ class TimerViewModel @Inject constructor(
         val note = uiState.value.noteInput.takeIf { it.isNotBlank() }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, isStarting = true) }
             try {
                 val session = repository.startSession(subject, note)
                 _uiState.update {
@@ -158,7 +159,8 @@ class TimerViewModel @Inject constructor(
                         isSessionActive = true,
                         activeSessionId = session.id,
                         elapsedSeconds = 0,
-                        isLoading = false
+                        isLoading = false,
+                        isStarting = false
                     )
                 }
                 startTicker()
@@ -167,6 +169,7 @@ class TimerViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        isStarting = false,
                         errorMessage = e.localizedMessage ?: "Failed to start session"
                     )
                 }
@@ -223,6 +226,7 @@ class TimerViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        super.onCleared()
         pollJob?.cancel()
         stopTicker()
     }

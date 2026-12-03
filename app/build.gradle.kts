@@ -73,4 +73,5 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.serialization)
     implementation(libs.coil.compose)
+    implementation("androidx.compose.material:material-icons-extended")
 }

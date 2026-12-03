@@ -14,7 +14,6 @@ import com.ts.touchdownstudy.viewmodel.LeaderboardViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeaderboardScreen(
-    onBackClick: () -> Unit,
     viewModel: LeaderboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -22,12 +21,7 @@ fun LeaderboardScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Leaderboard") },
-                navigationIcon = {
-                    TextButton(onClick = onBackClick) {
-                        Text("Back")
-                    }
-                }
+                title = { Text("Leaderboard") }
             )
         }
     ) { innerPadding ->
@@ -36,30 +30,18 @@ fun LeaderboardScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Period Toggle
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Button(
-                    onClick = { viewModel.setPeriod("today") },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (uiState.period == "today") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+            val tabs = listOf("Today", "Week")
+            val selectedTabIndex = if (uiState.period == "today") 0 else 1
+
+            PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
+                tabs.forEachIndexed { index, title ->
+                    Tab(
+                        selected = selectedTabIndex == index,
+                        onClick = {
+                            viewModel.setPeriod(if (index == 0) "today" else "week")
+                        },
+                        text = { Text(title) }
                     )
-                ) {
-                    Text("Today", color = if (uiState.period == "today") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Button(
-                    onClick = { viewModel.setPeriod("week") },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (uiState.period == "week") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ) {
-                    Text("Week", color = if (uiState.period == "week") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 

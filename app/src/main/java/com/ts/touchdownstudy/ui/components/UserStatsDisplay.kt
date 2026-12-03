@@ -7,13 +7,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun UserStatsDisplay(
     todayMinutes: String,
     weekMinutes: String,
-    streakDays: Int,
+    streakDays: String,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -31,7 +32,7 @@ fun UserStatsDisplay(
             modifier = Modifier.weight(1f)
         )
         StatBox(
-            value = "$streakDays",
+            value = streakDays,
             caption = "Streak",
             modifier = Modifier.weight(1f)
         )
@@ -71,4 +72,16 @@ fun StatBox(
             )
         }
     }
+}
+
+@Preview
+@Composable
+fun UserStatsDisplayPreview() {
+    UserStatsDisplay("12m", "12m", "3d")
+}
+
+@Preview
+@Composable
+fun StatBoxPreview() {
+    StatBox("12d", "caption")
 }

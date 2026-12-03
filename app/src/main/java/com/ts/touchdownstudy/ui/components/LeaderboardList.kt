@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ts.touchdownstudy.viewmodel.LeaderboardDisplayItem
 
@@ -25,7 +26,8 @@ fun LeaderboardList(
         items(rankings) { item ->
             LeaderboardItem(
                 item = item,
-                isMe = item.id == currentUserId
+                isMe = item.id == currentUserId,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -34,12 +36,14 @@ fun LeaderboardList(
 @Composable
 fun LeaderboardItem(
     item: LeaderboardDisplayItem,
-    isMe: Boolean
+    isMe: Boolean,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (isMe) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+            containerColor = if (isMe) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+            contentColor = if (isMe) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -62,17 +66,10 @@ fun LeaderboardItem(
                     .padding(horizontal = 8.dp)
             ) {
                 Text(
-                    text = item.username + if (isMe) " (You)" else "",
+                    text = item.username,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (isMe) FontWeight.Bold else FontWeight.Normal
                 )
-                if (item.studying) {
-                    Text(
-                        text = "Studying",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
             Text(
                 text = item.minutesFormatted,
@@ -81,4 +78,36 @@ fun LeaderboardItem(
             )
         }
     }
+}
+
+@Preview
+@Composable
+fun LeaderboardListPreview() {
+    LeaderboardList(
+        rankings = listOf(
+            LeaderboardDisplayItem(
+                rank = 1,
+                id = 3,
+                username = "sybau User",
+                minutesFormatted = "3h 0m"
+            ), LeaderboardDisplayItem(
+                rank = 2,
+                id = 2,
+                username = "Me",
+                minutesFormatted = "2h 10m"
+            ), LeaderboardDisplayItem(
+                rank = 3,
+                id = 98,
+                username = "Bruhed",
+                minutesFormatted = "2h 0m"
+            )
+        ),
+        currentUserId = 2
+    )
+}
+
+@Preview
+@Composable
+fun LeaderboardItemPreview() {
+    LeaderboardItem(LeaderboardDisplayItem(2, 1,"sybauer", "2m"), false)
 }

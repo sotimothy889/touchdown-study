@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ts.touchdownstudy.data.repository.StudyRepository
 
@@ -99,4 +100,22 @@ fun LastSevenDaysChart(
             }
         }
     }
+}
+
+@Preview
+@Composable
+fun LastSevenDaysChartPreview() {
+    LastSevenDaysChart(StudyRepository.ChartModel(
+        yAxisLabels = listOf(1, 0),
+        bars = listOf(
+            StudyRepository.BarItem("D", 0.2f, "2h"),
+            StudyRepository.BarItem("D", 0.3f, "2h"),
+            StudyRepository.BarItem("D", 0.4f, "2h"),
+            StudyRepository.BarItem("D", 0.5f, "2h"),
+            StudyRepository.BarItem("D", 0.8f, "2h"),
+            StudyRepository.BarItem("D", 0.1f, "2h"),
+            StudyRepository.BarItem("D", 0.2f, "2h")
+
+        ),
+    ))
 }

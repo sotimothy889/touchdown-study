@@ -12,13 +12,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ts.touchdownstudy.ui.components.FollowUnfollowCard
 import com.ts.touchdownstudy.ui.components.LastSevenDaysChart
 import com.ts.touchdownstudy.ui.components.RecentSessionsList
+import com.ts.touchdownstudy.ui.components.ThemePickerCard
 import com.ts.touchdownstudy.ui.components.UserStatsDisplay
 import com.ts.touchdownstudy.viewmodel.YouViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YouScreen(
-    onBackClick: () -> Unit,
     viewModel: YouViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -26,12 +26,7 @@ fun YouScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("You: ${uiState.username ?: ""}") },
-                navigationIcon = {
-                    TextButton(onClick = onBackClick) {
-                        Text("Back")
-                    }
-                }
+                title = { Text("You: ${uiState.username ?: ""}") }
             )
         }
     ) { innerPadding ->
@@ -53,7 +48,7 @@ fun YouScreen(
                         UserStatsDisplay(
                             todayMinutes = uiState.todayMinutesFormatted,
                             weekMinutes = uiState.weekMinutesFormatted,
-                            streakDays = uiState.streakDays
+                            streakDays = uiState.streakDaysFormatted
                         )
                     }
                     item {
@@ -71,6 +66,12 @@ fun YouScreen(
                     }
                     item {
                         RecentSessionsList(recentSessions = uiState.recentSessions)
+                    }
+                    item {
+                        ThemePickerCard(
+                            selectedIndex = uiState.selectedThemeIndex,
+                            onThemeSelected = viewModel::setThemeIndex
+                        )
                     }
                 }
             }

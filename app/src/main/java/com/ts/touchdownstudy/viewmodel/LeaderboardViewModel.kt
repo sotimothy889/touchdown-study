@@ -15,8 +15,7 @@ data class LeaderboardDisplayItem(
     val rank: Int,
     val id: Int,
     val username: String,
-    val minutesFormatted: String,
-    val studying: Boolean
+    val minutesFormatted: String
 )
 
 data class LeaderboardUiState(
@@ -53,8 +52,7 @@ class LeaderboardViewModel @Inject constructor(
                         rank = item.rank,
                         id = item.id,
                         username = item.username,
-                        minutesFormatted = repository.formatMinutesToHoursAndMins(item.minutes),
-                        studying = item.studying
+                        minutesFormatted = repository.formatMinutesToHoursAndMins(item.minutes)
                     )
                 }
                 _uiState.update {

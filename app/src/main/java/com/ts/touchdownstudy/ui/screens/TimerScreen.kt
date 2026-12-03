@@ -1,5 +1,9 @@
 package com.ts.touchdownstudy.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -8,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ts.touchdownstudy.ui.components.StartSessionFormCard
 import com.ts.touchdownstudy.ui.components.TableSeatsDisplay
@@ -17,24 +23,18 @@ import com.ts.touchdownstudy.viewmodel.TimerViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimerScreen(
-    onLeaderboardClick: () -> Unit,
-    onYouClick: () -> Unit,
     viewModel: TimerViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.loadTable()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Locked In Table") },
-                actions = {
-                    TextButton(onClick = onYouClick) {
-                        Text("You")
-                    }
-                    TextButton(onClick = onLeaderboardClick) {
-                        Text("Leaderboard")
-                    }
-                }
+                title = { Text("Touchdown Study") }
             )
         }
     ) { innerPadding ->
@@ -58,39 +58,18 @@ fun TimerScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "${uiState.studyingCount} of ${uiState.followingCount} locked in",
+                        text = if (uiState.studyingCount > 0) {
+                            "${uiState.studyingCount} others locked in"
+                        } else {
+                            "Be the first to lock in"
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    if (uiState.extraStudying > 0) {
-                        Text(
-                            text = "+${uiState.extraStudying} more",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
             }
 
-            // Conditional active timer vs start session form
-            if (uiState.isSessionActive) {
-                TimerDisplay(
-                    elapsedSeconds = uiState.elapsedSeconds,
-                    onEndSession = viewModel::endSession,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            } else {
-                StartSessionFormCard(
-                    subjectInput = uiState.subjectInput,
-                    noteInput = uiState.noteInput,
-                    onSubjectChanged = viewModel::onSubjectChanged,
-                    onNoteChanged = viewModel::onNoteChanged,
-                    onStartSession = viewModel::startSession,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            // Table seats section refactored into TableSeatsDisplay component
+            // Table seats section taking the middle weight space
             TableSeatsDisplay(
                 followingCount = uiState.followingCount,
                 seats = uiState.seats,
@@ -98,6 +77,32 @@ fun TimerScreen(
                     .fillMaxWidth()
                     .weight(1f)
             )
+
+            // AnimatedContent (StartSessionFormCard / TimerDisplay) with fade transition for smooth height handling
+            AnimatedContent(
+                targetState = uiState.isSessionActive,
+                transitionSpec = {
+                    fadeIn() togetherWith fadeOut()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { isSessionActive ->
+                if (isSessionActive) {
+                    TimerDisplay(
+                        elapsedSeconds = uiState.elapsedSeconds,
+                        onEndSession = viewModel::endSession,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    StartSessionFormCard(
+                        subjectInput = uiState.subjectInput,
+                        noteInput = uiState.noteInput,
+                        onSubjectChanged = viewModel::onSubjectChanged,
+                        onNoteChanged = viewModel::onNoteChanged,
+                        onStartSession = viewModel::startSession,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
 
             if (uiState.errorMessage != null) {
                 Text(

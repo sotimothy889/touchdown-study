@@ -11,14 +11,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class DayStatDisplay(
+    val day: String,
+    val minutesFormatted: String
+)
+
 data class SessionDisplay(
     val id: Int,
     val userId: Int,
     val subject: String?,
     val note: String?,
     val status: String,
-    val startedAt: String,
-    val endedAt: String?,
+    val startedAtFormatted: String,
+    val endedAtFormatted: String?,
     val minutesFormatted: String
 )
 
@@ -26,9 +31,10 @@ data class YouUiState(
     val username: String? = null,
     val todayMinutesFormatted: String = "0m",
     val weekMinutesFormatted: String = "0m",
-    val streakDays: Int = 0,
+    val streakDaysFormatted: String = "0d",
     val chartModel: StudyRepository.ChartModel = StudyRepository.ChartModel(emptyList(), emptyList()),
     val recentSessions: List<SessionDisplay> = emptyList(),
+    val selectedThemeIndex: Int = 0,
     val followUsername: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -40,11 +46,21 @@ class YouViewModel @Inject constructor(
     private val repository: StudyRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(YouUiState(username = repository.currentUsername))
+    private val _uiState = MutableStateFlow(
+        YouUiState(
+            username = repository.currentUsername,
+            selectedThemeIndex = repository.selectedThemeIndex
+        )
+    )
     val uiState: StateFlow<YouUiState> = _uiState.asStateFlow()
 
     init {
         loadStats()
+    }
+
+    fun setThemeIndex(index: Int) {
+        repository.setThemeIndex(index)
+        _uiState.update { it.copy(selectedThemeIndex = index) }
     }
 
     fun loadStats() {
@@ -57,7 +73,7 @@ class YouViewModel @Inject constructor(
                     it.copy(
                         todayMinutesFormatted = repository.formatMinutesToHoursAndMins(stats.todayMinutes),
                         weekMinutesFormatted = repository.formatMinutesToHoursAndMins(stats.weekMinutes),
-                        streakDays = stats.streakDays,
+                        streakDaysFormatted = "${stats.streakDays}d",
                         chartModel = chartModel,
                         recentSessions = stats.recentSessions.map { s ->
                             SessionDisplay(
@@ -66,8 +82,8 @@ class YouViewModel @Inject constructor(
                                 subject = s.subject,
                                 note = s.note,
                                 status = s.status,
-                                startedAt = s.startedAt,
-                                endedAt = s.endedAt,
+                                startedAtFormatted = repository.parseTimestampToString(s.startedAt),
+                                endedAtFormatted = repository.parseTimestampToString(s.endedAt),
                                 minutesFormatted = repository.formatMinutesToHoursAndMins(s.minutes)
                             )
                         },
@@ -140,7 +156,7 @@ class YouViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Failed to unfollow user"
+                        errorMessage = e.localizedMessage ?: "Failed to load stats"
                     )
                 }
             }
