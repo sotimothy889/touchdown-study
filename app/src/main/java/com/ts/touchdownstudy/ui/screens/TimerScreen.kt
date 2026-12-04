@@ -34,7 +34,7 @@ fun TimerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Touchdown Study") }
+                title = { Text("Locked In") }
             )
         }
     ) { innerPadding ->
@@ -71,15 +71,6 @@ fun TimerScreen(
                 }
             }
 
-            // Table seats section taking the middle weight space
-            TableSeatsDisplay(
-                followingCount = uiState.followingCount,
-                seats = uiState.seats,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            )
-
             // AnimatedContent (StartSessionFormCard / TimerDisplay) with fade transition for smooth height handling
             AnimatedContent(
                 targetState = uiState.isSessionActive,
@@ -105,6 +96,14 @@ fun TimerScreen(
                     )
                 }
             }
+
+            TableSeatsDisplay(
+                followingCount = uiState.followingCount,
+                seats = uiState.seats,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            )
 
             if (uiState.errorMessage != null) {
                 Text(
