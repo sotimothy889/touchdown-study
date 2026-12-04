@@ -58,8 +58,10 @@ fun TimerScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (uiState.studyingCount > 0) {
+                        text = if (uiState.studyingCount > 1) {
                             "${uiState.studyingCount} others locked in"
+                        } else if (uiState.studyingCount == 1) {
+                            "${uiState.seats[0].username} is also locked in"
                         } else {
                             "Be the first to lock in"
                         },
