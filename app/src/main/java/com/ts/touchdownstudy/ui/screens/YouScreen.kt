@@ -8,6 +8,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ts.touchdownstudy.ui.components.FollowUnfollowCard
 import com.ts.touchdownstudy.ui.components.LastSevenDaysChart
@@ -22,6 +24,10 @@ fun YouScreen(
     viewModel: YouViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.loadStats()
+    }
 
     Scaffold(
         topBar = {

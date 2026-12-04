@@ -32,13 +32,25 @@ class SignUpViewModel @Inject constructor(
 
     fun signUp() {
         val username = uiState.value.username.trim()
-        val finalUsername = if (username.isEmpty()) "dylan" else username
+        if (username.isEmpty()) {
+            _uiState.update { it.copy(errorMessage = "Username cannot be empty") }
+            return
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            // FIXME: Skip API request for testing and pretend sign-up came back successful with dummy data
-            repository.saveDummyUser(finalUsername)
-            _uiState.update { it.copy(isLoading = false, isSignedUp = true) }
+            try {
+                // Real API call to create user, saving the returned user ID persistently via UserManager
+                repository.createUser(username)
+                _uiState.update { it.copy(isLoading = false, isSignedUp = true) }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = e.localizedMessage ?: "Failed to sign up. Username may be taken."
+                    )
+                }
+            }
         }
     }
 }

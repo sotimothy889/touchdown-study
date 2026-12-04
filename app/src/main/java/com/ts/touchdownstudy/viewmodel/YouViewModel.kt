@@ -3,6 +3,7 @@ package com.ts.touchdownstudy.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ts.touchdownstudy.data.repository.StudyRepository
+import com.ts.touchdownstudy.model.UserStatsResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,37 +68,49 @@ class YouViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
             try {
-                val stats = repository.getUserStats()
-                val chartModel = repository.calculateChartData(stats.last7Days)
-                _uiState.update {
-                    it.copy(
-                        todayMinutesFormatted = repository.formatMinutesToHoursAndMins(stats.todayMinutes),
-                        weekMinutesFormatted = repository.formatMinutesToHoursAndMins(stats.weekMinutes),
-                        streakDaysFormatted = "${stats.streakDays}d",
-                        chartModel = chartModel,
-                        recentSessions = stats.recentSessions.map { s ->
-                            SessionDisplay(
-                                id = s.id,
-                                userId = s.userId,
-                                subject = s.subject,
-                                note = s.note,
-                                status = s.status,
-                                startedAtFormatted = repository.parseTimestampToString(s.startedAt),
-                                endedAtFormatted = repository.parseTimestampToString(s.endedAt),
-                                minutesFormatted = repository.formatMinutesToHoursAndMins(s.minutes)
-                            )
-                        },
-                        isLoading = false
-                    )
-                }
+                val stats = fetchUserStats()
+                val processedState = processStats(stats)
+                _uiState.update { processedState }
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Failed to load stats"
-                    )
-                }
+                handleStatsError(e)
             }
+        }
+    }
+
+    private suspend fun fetchUserStats(): UserStatsResponse {
+        return repository.getUserStats()
+    }
+
+    private fun processStats(stats: UserStatsResponse): YouUiState {
+        val chartModel = repository.calculateChartData(stats.last7Days)
+        val recentSessions = stats.recentSessions.map { s ->
+            SessionDisplay(
+                id = s.id,
+                userId = s.userId,
+                subject = s.subject,
+                note = s.note,
+                status = s.status,
+                startedAtFormatted = repository.parseTimestampToString(s.startedAt),
+                endedAtFormatted = repository.parseTimestampToString(s.endedAt),
+                minutesFormatted = repository.formatMinutesToHoursAndMins(s.minutes)
+            )
+        }
+        return _uiState.value.copy(
+            todayMinutesFormatted = repository.formatMinutesToHoursAndMins(stats.todayMinutes),
+            weekMinutesFormatted = repository.formatMinutesToHoursAndMins(stats.weekMinutes),
+            streakDaysFormatted = "${stats.streakDays}d",
+            chartModel = chartModel,
+            recentSessions = recentSessions,
+            isLoading = false
+        )
+    }
+
+    private fun handleStatsError(e: Exception) {
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                errorMessage = e.localizedMessage ?: "Failed to load stats"
+            )
         }
     }
 
